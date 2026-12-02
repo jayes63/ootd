@@ -433,7 +433,10 @@
         <input type="text" id="editWBoughtPrice" placeholder="구매 가격 (예: 59,000원)" />
       </div>
       <div class="form-section">
-        <label class="form-label">참고/라벨 사진 추가 (100KB 이하 압축)</label>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <label class="form-label" style="margin-bottom:0">연결된 사진 (×로 안 맞는 사진 제외 가능)</label>
+          <button class="btn-ghost" id="restoreWPhotosBtn" type="button" style="display:none;font-size:11px;padding:3px 7px">숨긴 사진 복구</button>
+        </div>
         <input type="file" id="refPhotoInput" accept="image/*" style="display:none" />
         <div class="photo-gallery" id="modalWPhotosGallery"></div>
         <button class="btn-ghost" id="addRefPhotoBtn" type="button" style="width:100%;margin-top:6px">+ 라벨 택 · 제품 사진 추가</button>
@@ -515,6 +518,7 @@
       };
 
       let currentEditW = null;
+      let modalHiddenPhotos = [];
       let modalKeepRefIds = [];
       let modalNewRefBase64 = [];
 
@@ -1095,6 +1099,7 @@
         document.getElementById("editWBoughtAt").value = w.bought_at || "";
         document.getElementById("editWBoughtSite").value = w.bought_site || "";
         document.getElementById("editWBoughtPrice").value = w.bought_price || "";
+        modalHiddenPhotos = [...(w.hidden_photos || [])];
         modalKeepRefIds = [...(w.ref_ids || [])];
         modalNewRefBase64 = [];
         renderModalRefPhotos();
@@ -1107,22 +1112,39 @@
         modalKeepRefIds.forEach((pid, idx) => {
           const wrap = document.createElement("div");
           wrap.className = "photo-thumb-wrap";
-          wrap.innerHTML = `<img alt="참고" /><button type="button" class="photo-del-btn">×</button>`;
+          wrap.innerHTML = `<img alt="참고" /><span class="w-photo-date">참고/택</span><button type="button" class="photo-del-btn">×</button>`;
           loadPhotoDataUrl(pid).then(u => { if (u) wrap.querySelector("img").src = u; });
           wrap.querySelector(".photo-del-btn").addEventListener("click", () => {
             modalKeepRefIds.splice(idx, 1); renderModalRefPhotos();
           });
           gal.appendChild(wrap);
         });
+
+        const entryPhotos = (currentEditW.photos || []).filter(p => !p.is_ref && !modalHiddenPhotos.includes(p.id));
+        entryPhotos.forEach((p) => {
+          const wrap = document.createElement("div");
+          wrap.className = "photo-thumb-wrap";
+          wrap.innerHTML = `<img alt="${p.date}" /><span class="w-photo-date">${p.date.slice(5)}</span><button type="button" class="photo-del-btn">×</button>`;
+          loadPhotoDataUrl(p.id).then(u => { if (u) wrap.querySelector("img").src = u; });
+          wrap.querySelector(".photo-del-btn").addEventListener("click", () => {
+            if (!modalHiddenPhotos.includes(p.id)) modalHiddenPhotos.push(p.id);
+            renderModalRefPhotos();
+          });
+          gal.appendChild(wrap);
+        });
+
         modalNewRefBase64.forEach((b64, idx) => {
           const wrap = document.createElement("div");
           wrap.className = "photo-thumb-wrap";
-          wrap.innerHTML = `<img src="${b64}" alt="새 참고" /><button type="button" class="photo-del-btn">×</button>`;
+          wrap.innerHTML = `<img src="${b64}" alt="새 참고" /><span class="w-photo-date">추가됨</span><button type="button" class="photo-del-btn">×</button>`;
           wrap.querySelector(".photo-del-btn").addEventListener("click", () => {
             modalNewRefBase64.splice(idx, 1); renderModalRefPhotos();
           });
           gal.appendChild(wrap);
         });
+
+        const restoreBtn = document.getElementById("restoreWPhotosBtn");
+        restoreBtn.style.display = modalHiddenPhotos.length > 0 ? "inline-block" : "none";
       }
 
       // Event Bindings
@@ -1249,6 +1271,11 @@
       });
 
       document.getElementById("closeWModalBtn").addEventListener("click", () => document.getElementById("wardrobeModal").classList.remove("open"));
+      document.getElementById("restoreWPhotosBtn").addEventListener("click", () => {
+        modalHiddenPhotos = [];
+        renderModalRefPhotos();
+        showToast("숨긴 사진을 복구했어요 (수정 완료 시 저장)");
+      });
       document.getElementById("addRefPhotoBtn").addEventListener("click", () => document.getElementById("refPhotoInput").click());
       document.getElementById("refPhotoInput").addEventListener("change", async (e) => {
         const f = e.target.files && e.target.files[0];
@@ -1272,7 +1299,7 @@
             bought_at: document.getElementById("editWBoughtAt").value.trim(),
             bought_site: document.getElementById("editWBoughtSite").value.trim(),
             bought_price: document.getElementById("editWBoughtPrice").value.trim(),
-            hidden_photos: currentEditW.hidden_photos || [],
+            hidden_photos: modalHiddenPhotos,
             keep_ref_photos: modalKeepRefIds,
             new_ref_photos_base64: modalNewRefBase64
           });
