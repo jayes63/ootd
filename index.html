@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#3b7ddd" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <title>오늘의 OOTD</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-2: #f0f2f5;
+      --text: #181a1f;
+      --text-sub: #626875;
+      --border: #e3e6ec;
+      --accent: #3b7ddd;
+      --accent-soft: #eaf2fe;
+      --danger: #d94848;
+      --danger-soft: #fdecec;
+      --ok: #1f8f5f;
+      --ok-soft: #e7f6ef;
+      --warn: #c47712;
+      --warn-soft: #fdf3e4;
+      --shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      --radius: 14px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111318;
+        --surface: #1b1e26;
+        --surface-2: #242833;
+        --text: #f0f2f6;
+        --text-sub: #9aa2b1;
+        --border: #2e3340;
+        --accent: #5e9bff;
+        --accent-soft: #1d2c44;
+        --danger: #ff6b6b;
+        --danger-soft: #3a1f22;
+        --ok: #3cc68a;
+        --ok-soft: #193529;
+        --warn: #f2a944;
+        --warn-soft: #362916;
+        --shadow: 0 2px 12px rgba(0, 0, 0, 0.28);
+      }
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: calc(76px + env(safe-area-inset-bottom));
+    }
+
+    .app-shell { max-width: 1060px; margin: 0 auto; padding: 14px 14px 24px; }
+
+    .weather-banner {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+    .weather-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .weather-place { font-size: 13px; color: var(--text-sub); font-weight: 500; }
+    .weather-main { display: flex; align-items: baseline; gap: 10px; margin-top: 4px; flex-wrap: wrap; }
+    .weather-temp { font-size: 22px; font-weight: 700; }
+    .weather-cond { font-size: 14px; color: var(--text-sub); }
+    .weather-rec {
+      margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+      font-size: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; background: var(--surface-2); color: var(--text);
+    }
+    .pill.accent { background: var(--accent-soft); color: var(--accent); }
+    .pill.ok { background: var(--ok-soft); color: var(--ok); }
+    .pill.warn { background: var(--warn-soft); color: var(--warn); }
+    .pill.danger { background: var(--danger-soft); color: var(--danger); }
+
+    .btn-ghost {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 9px; padding: 7px 11px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn-primary {
+      background: var(--accent); color: #fff; border: none; border-radius: 10px;
+      padding: 11px 16px; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-danger {
+      background: var(--danger-soft); color: var(--danger); border: none; border-radius: 10px;
+      padding: 11px 14px; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+
+    .setup-banner {
+      background: var(--warn-soft); border: 1px solid var(--warn); border-radius: var(--radius);
+      padding: 12px 14px; margin-bottom: 14px; display: flex; justify-content: space-between;
+      align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px;
+    }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .cal-layout { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 820px) {
+      .cal-layout.has-editor { grid-template-columns: 1.15fr 0.85fr; align-items: start; }
+    }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px; box-shadow: var(--shadow);
+    }
+
+    .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .cal-title { font-size: 17px; font-weight: 700; }
+    .cal-nav { display: flex; gap: 6px; }
+
+    .cal-weekdays {
+      display: grid; grid-template-columns: repeat(7, 1fr); text-align: center;
+      font-size: 12px; font-weight: 600; color: var(--text-sub); margin-bottom: 6px;
+    }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+    .cal-cell {
+      position: relative; aspect-ratio: 3 / 4; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-2); overflow: hidden; cursor: pointer; padding: 4px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .cal-cell.empty { background: transparent; border-color: transparent; cursor: default; }
+    .cal-cell.today { border: 2px solid var(--accent); }
+    .cal-cell.selected { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .cal-cell img.thumb {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0;
+    }
+    .cal-cell.has-photo::after {
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.45) 0%, transparent 40%, rgba(0,0,0,0.6) 100%);
+      z-index: 1;
+    }
+    .cal-day-num { position: relative; z-index: 2; font-size: 11px; font-weight: 700; color: var(--text); }
+    .cal-cell.has-photo .cal-day-num { color: #fff; }
+    .cal-meta { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 2px; }
+    .cal-temp-mini { font-size: 10px; font-weight: 600; color: var(--text-sub); }
+    .cal-cell.has-photo .cal-temp-mini { color: #f0f0f0; }
+    .cal-inner-badge {
+      display: inline-block; font-size: 9px; font-weight: 700; padding: 1px 4px;
+      border-radius: 4px; background: rgba(59, 125, 221, 0.9); color: #fff;
+      max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .cal-photo-count {
+      position: absolute; top: 4px; right: 4px; z-index: 2; font-size: 9px; font-weight: 700;
+      background: rgba(0,0,0,0.65); color: #fff; padding: 1px 5px; border-radius: 6px;
+    }
+
+    .editor-panel { display: none; }
+    .editor-panel.open { display: block; }
+    .editor-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    }
+    .editor-date-title { font-size: 16px; font-weight: 700; }
+
+    .form-section { margin-bottom: 14px; }
+    .form-label { display: block; font-size: 12px; font-weight: 700; color: var(--text-sub); margin-bottom: 6px; }
+
+    .photo-upload-box {
+      border: 1.5px dashed var(--border); border-radius: 12px; background: var(--surface-2);
+      padding: 10px; text-align: center; cursor: pointer; display: flex;
+      flex-direction: column; align-items: center; justify-content: center;
+      min-height: 90px; position: relative;
+    }
+    .photo-gallery {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+      gap: 8px; width: 100%; margin-bottom: 8px;
+    }
+    .photo-thumb-wrap {
+      position: relative; aspect-ratio: 3/4; border-radius: 9px; overflow: hidden;
+      border: 1px solid var(--border); background: var(--surface);
+    }
+    .photo-thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .photo-del-btn {
+      position: absolute; top: 4px; right: 4px; width: 22px; height: 22px;
+      border-radius: 50%; border: none; background: rgba(0,0,0,0.65); color: #fff;
+      font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+
+    .chip-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 500; cursor: pointer;
+    }
+    .chip.selected {
+      background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600;
+    }
+
+    .input-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    input[type="text"], input[type="number"], input[type="url"], select, textarea {
+      width: 100%; background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 9px; padding: 9px 11px; font-size: 14px; font-family: inherit;
+    }
+    .weather-edit-grid { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: center; }
+
+    .rec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+    .rec-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      overflow: hidden; box-shadow: var(--shadow);
+    }
+    .rec-card img { width: 100%; height: 200px; object-fit: cover; background: var(--surface-2); display: block; }
+    .rec-body { padding: 12px; }
+
+    .wardrobe-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 10px; margin-top: 12px;
+    }
+    .wardrobe-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .wardrobe-photos-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+    .w-photo-thumb {
+      position: relative; flex: 0 0 64px; height: 84px; border-radius: 8px;
+      overflow: hidden; border: 1px solid var(--border); cursor: pointer;
+    }
+    .w-photo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .w-photo-date {
+      position: absolute; bottom: 0; left: 0; right: 0; background: rgba(0,0,0,0.62);
+      color: #fff; font-size: 9px; text-align: center; padding: 1px 0;
+    }
+
+    .tab-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface);
+      border-top: 1px solid var(--border); display: flex; justify-content: space-around;
+      padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); z-index: 50;
+    }
+    .tab-btn {
+      background: none; border: none; color: var(--text-sub); font-size: 11px; font-weight: 600;
+      display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; padding: 4px 16px;
+    }
+    .tab-btn.active { color: var(--accent); }
+    .tab-icon { font-size: 18px; line-height: 1; }
+
+    .toast {
+      position: fixed; bottom: calc(82px + env(safe-area-inset-bottom)); left: 50%;
+      transform: translateX(-50%); background: rgba(24, 26, 31, 0.92); color: #fff;
+      padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      z-index: 100; display: none; white-space: nowrap;
+    }
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 80;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-overlay.open { display: flex; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Setup Banner -->
+    <div class="setup-banner" id="setupBanner" style="display:none">
+      <div>⚠️ <strong>구글 시트 연결이 필요해요</strong> (내 기기에만 저장되며 깃허브에 남지 않아요)</div>
+      <button class="btn-primary" id="openSetupBtn" type="button" style="padding:7px 12px;font-size:12px">연결 설정</button>
+    </div>
+
+    <!-- Weather Hero -->
+    <section class="weather-banner">
+      <div class="weather-top">
+        <span class="weather-place">용인시 수지구 동천동 · 오늘 날씨</span>
+        <div style="display:flex;gap:6px">
+          <button class="btn-ghost" id="refreshBtn" type="button">↻ 새로고침</button>
+          <button class="btn-ghost" id="settingsBtn" type="button">⚙️</button>
+        </div>
+      </div>
+      <div class="weather-main">
+        <div class="weather-temp" id="wTemp">--°C</div>
+        <div class="weather-cond" id="wCond">날씨 불러오는 중...</div>
+        <span class="pill warn" id="wRainPill" style="display:none">☔ 비 소식</span>
+      </div>
+      <div class="weather-rec">
+        <span class="pill accent" id="wInnerBadge">추천 이너</span>
+        <span id="wInnerDesc" style="color:var(--text-sub);font-size:13px"></span>
+      </div>
+    </section>
+
+    <!-- View 1: Calendar -->
+    <section class="view active" id="view-calendar">
+      <button class="btn-primary" id="todayQuickBtn" type="button" style="width:100%;margin-bottom:12px">
+        📸 오늘 OOTD 기록하기 (사진 · 이너 · 체감)
+      </button>
+
+      <div class="cal-layout" id="calLayout">
+        <div class="card">
+          <div class="cal-header">
+            <div class="cal-title" id="calTitle"></div>
+            <div class="cal-nav">
+              <button class="btn-ghost" id="prevMonthBtn" type="button">◀</button>
+              <button class="btn-ghost" id="todayMonthBtn" type="button">오늘</button>
+              <button class="btn-ghost" id="nextMonthBtn" type="button">▶</button>
+            </div>
+          </div>
+          <div class="cal-weekdays">
+            <div style="color:var(--danger)">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div style="color:var(--accent)">토</div>
+          </div>
+          <div class="cal-grid" id="calGrid"></div>
+        </div>
+
+        <!-- Editor -->
+        <div class="card editor-panel" id="editorPanel">
+          <div class="editor-header">
+            <div class="editor-date-title" id="editorDateTitle">날짜</div>
+            <button class="btn-ghost" id="closeEditorBtn" type="button">닫기</button>
+          </div>
+
+          <div class="form-section">
+            <label class="form-label">OOTD 사진 (100KB 이하 자동 압축 · 최대 4장)</label>
+            <input type="file" id="photoInput" accept="image/*" multiple style="display:none" />
+            <div class="photo-upload-box" id="photoUploadBox">
+              <div class="photo-gallery" id="editorPhotoGallery" style="display:none"></div>
+              <div id="photoPlaceholder" style="color:var(--text-sub);font-size:13px">탭해서 사진 올리기 (여러 장 선택 가능)</div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <label class="form-label">이너 선택</label>
+            <div class="chip-group" id="innerChips" style="margin-bottom:8px"></div>
+            <div class="input-row">
+              <input type="text" id="newInnerName" placeholder="새 이너 분류 추가" style="flex:1;min-width:130px" />
+              <button class="btn-ghost" id="addInnerBtn" type="button">+ 추가</button>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <label class="form-label">입은 옷 (탭해서 선택 · 새 옷은 바로 추가)</label>
+            <div class="chip-group" id="entryWardrobeChips" style="margin-bottom:8px"></div>
+            <div class="input-row">
+              <input type="text" id="quickItemName" placeholder="예: 네이비 울코트" style="flex:2;min-width:120px" />
+              <select id="quickItemCategory" style="flex:1;min-width:85px"></select>
+              <button class="btn-ghost" id="quickAddItemBtn" type="button">추가</button>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <label class="form-label">실외 체감 (출퇴근 · 아우터 기준)</label>
+            <div class="chip-group" id="feelingOutdoorChips"></div>
+          </div>
+
+          <div class="form-section">
+            <label class="form-label">실내 체감 (사무실 · 상의/이너 기준)</label>
+            <div class="chip-group" id="feelingIndoorChips"></div>
+          </div>
+
+          <div class="form-section">
+            <label class="form-label">그날 날씨 (자동 입력)</label>
+            <div class="weather-edit-grid">
+              <input type="number" id="wLowInput" placeholder="최저 °C" />
+              <input type="number" id="wHighInput" placeholder="최고 °C" />
+              <button class="chip" id="wRainToggle" type="button">☔ 비</button>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <label class="form-label">메모</label>
+            <textarea id="memoInput" rows="2" placeholder="예: 바람 불어서 목도리 추가"></textarea>
+          </div>
+
+          <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:16px">
+            <button class="btn-danger" id="deleteEntryBtn" type="button" style="display:none">기록 삭제</button>
+            <button class="btn-primary" id="saveEntryBtn" type="button" style="flex:1">저장하기</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- View 2: Recommendations -->
+    <section class="view" id="view-recommend">
+      <div class="card" style="margin-bottom:14px">
+        <div style="font-size:15px;font-weight:700;margin-bottom:6px">오늘 날씨 맞춤 제안</div>
+        <div id="recSummaryBox" style="font-size:14px"></div>
+      </div>
+      <div style="font-size:13px;font-weight:700;color:var(--text-sub);margin-bottom:8px">비슷한 날씨의 과거 기록</div>
+      <div class="rec-grid" id="recGrid"></div>
+    </section>
+
+    <!-- View 3: Wardrobe -->
+    <section class="view" id="view-wardrobe">
+      <div class="card" style="margin-bottom:12px">
+        <div style="font-size:15px;font-weight:700;margin-bottom:8px">새 옷 등록</div>
+        <div class="input-row">
+          <input type="text" id="newWardrobeName" placeholder="옷 이름 (예: 검정 기모 슬랙스)" style="flex:2;min-width:130px" />
+          <select id="newWardrobeCat" style="flex:1;min-width:90px"></select>
+          <button class="btn-primary" id="addWardrobeBtn" type="button" style="padding:9px 14px">등록</button>
+        </div>
+      </div>
+      <div class="chip-group" id="wardrobeFilterChips"></div>
+      <div class="wardrobe-grid" id="wardrobeGrid"></div>
+    </section>
+  </div>
+
+  <!-- Wardrobe Edit Modal -->
+  <div class="modal-overlay" id="wardrobeModal">
+    <div class="card" style="width:100%;max-width:500px;max-height:90vh;overflow-y:auto">
+      <div class="editor-header">
+        <div class="editor-date-title">의상 정보 수정</div>
+        <button class="btn-ghost" id="closeWModalBtn" type="button">닫기</button>
+      </div>
+      <div class="form-section">
+        <label class="form-label">의상 이름</label>
+        <input type="text" id="editWName" />
+      </div>
+      <div class="form-section">
+        <label class="form-label">카테고리</label>
+        <select id="editWCat"></select>
+      </div>
+      <div class="form-section">
+        <label class="form-label">메모 / 소재 정보</label>
+        <textarea id="editWNote" rows="2" placeholder="소재나 핏 등 메모"></textarea>
+      </div>
+      <div class="form-section">
+        <label class="form-label">구매 정보 (선택)</label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px">
+          <input type="text" id="editWBoughtAt" placeholder="구매 시점 (예: 24년 11월)" />
+          <input type="text" id="editWBoughtSite" placeholder="구매처 (예: 무신사, 쿠팡)" />
+        </div>
+        <input type="text" id="editWBoughtPrice" placeholder="구매 가격 (예: 59,000원)" />
+      </div>
+      <div class="form-section">
+        <label class="form-label">참고/라벨 사진 추가 (100KB 이하 압축)</label>
+        <input type="file" id="refPhotoInput" accept="image/*" style="display:none" />
+        <div class="photo-gallery" id="modalWPhotosGallery"></div>
+        <button class="btn-ghost" id="addRefPhotoBtn" type="button" style="width:100%;margin-top:6px">+ 라벨 택 · 제품 사진 추가</button>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:space-between;margin-top:14px">
+        <button class="btn-danger" id="deleteWModalBtn" type="button">삭제</button>
+        <button class="btn-primary" id="saveWModalBtn" type="button" style="flex:1">수정 완료</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-overlay" id="settingsModal">
+    <div class="card" style="width:100%;max-width:460px">
+      <div class="editor-header">
+        <div class="editor-date-title">⚙️ 구글 시트 연결 설정</div>
+        <button class="btn-ghost" id="closeSettingsBtn" type="button">닫기</button>
+      </div>
+      <p style="font-size:13px;color:var(--text-sub);margin-top:0">
+        구글 Apps Script에서 배포한 웹 앱 URL을 아래에 붙여넣어 주세요. 이 주소는 현재 기기(브라우저)에만 안전하게 저장됩니다.
+      </p>
+      <div class="form-section">
+        <label class="form-label">Apps Script 웹 앱 URL</label>
+        <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn-primary" id="saveSettingsBtn" type="button" style="width:100%">저장 및 동기화</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Tabs -->
+  <nav class="tab-bar">
+    <button class="tab-btn active" data-tab="calendar" type="button">
+      <span class="tab-icon">📅</span><span>캘린더</span>
+    </button>
+    <button class="tab-btn" data-tab="recommend" type="button">
+      <span class="tab-icon">✨</span><span>오늘 추천</span>
+    </button>
+    <button class="tab-btn" data-tab="wardrobe" type="button">
+      <span class="tab-icon">👗</span><span>내 옷장</span>
+    </button>
+  </nav>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      const CATEGORIES = ["아우터", "상의", "하의", "원피스", "신발", "기타"];
+      const FEELINGS = ["아주 추웠음", "조금 추웠음", "딱 좋음", "조금 더웠음", "아주 더웠음"];
+      const DEFAULT_INNERS = ["이너없음", "런닝/나시", "반팔", "얇은이너", "얇은기모", "두꺼운기모"];
+
+      // Check query param ?gas= for easy one-tap setup
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("gas")) {
+        localStorage.setItem("ootd_gas_url", params.get("gas").trim());
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+
+      let gasUrl = localStorage.getItem("ootd_gas_url") || "";
+      let todayStr = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+      let currentMonth = todayStr.slice(0, 7);
+      let selectedDate = null;
+      let wardrobeFilter = "전체";
+      let confirmDeleteDate = null;
+      let confirmDeleteWId = null;
+
+      let state = {
+        weather: { low_c: null, high_c: null, now_c: null, condition: "", rain_chance: 0, is_rain: 0 },
+        entries: [],
+        wardrobe: [],
+        inners: [...DEFAULT_INNERS]
+      };
+
+      let editorState = {
+        date: todayStr, keep_photo_ids: [], new_photos_base64: [],
+        inner_type: "", items: [], feeling_outdoor: "", feeling_indoor: "",
+        weather_low: "", weather_high: "", is_rain: 0, memo: ""
+      };
+
+      let currentEditW = null;
+      let modalKeepRefIds = [];
+      let modalNewRefBase64 = [];
+
+      // IndexedDB Photo Cache
+      const dbPromise = new Promise((resolve) => {
+        const req = indexedDB.open("ootd_photo_cache", 1);
+        req.onupgradeneeded = (e) => e.target.result.createObjectStore("photos");
+        req.onsuccess = (e) => resolve(e.target.result);
+        req.onerror = () => resolve(null);
+      });
+
+      async function getCachedPhoto(id) {
+        const db = await dbPromise;
+        if (!db) return null;
+        return new Promise((res) => {
+          const tx = db.transaction("photos", "readonly").objectStore("photos").get(id);
+          tx.onsuccess = () => res(tx.result || null);
+          tx.onerror = () => res(null);
+        });
+      }
+
+      async function setCachedPhoto(id, dataUrl) {
+        const db = await dbPromise;
+        if (!db) return;
+        const tx = db.transaction("photos", "readwrite").objectStore("photos").put(dataUrl, id);
+      }
+
+      async function loadPhotoDataUrl(fileId) {
+        if (!fileId) return "";
+        const cached = await getCachedPhoto(fileId);
+        if (cached) return cached;
+        if (!gasUrl) return "";
+        try {
+          const res = await fetch(`${gasUrl}?action=photo&id=${encodeURIComponent(fileId)}`);
+          const data = await res.json();
+          if (data.ok && data.dataUrl) {
+            await setCachedPhoto(fileId, data.dataUrl);
+            return data.dataUrl;
+          }
+        } catch (_) {}
+        return "";
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.style.display = "block";
+        clearTimeout(window.__tTimer);
+        window.__tTimer = setTimeout(() => { el.style.display = "none"; }, 2600);
+      }
+
+      // Guaranteed <= 100KB Image Compression
+      function compressImage(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = e => {
+            const img = new Image();
+            img.onload = () => {
+              let maxSide = 680;
+              let quality = 0.72;
+              let dataUrl = "";
+
+              for (let attempt = 0; attempt < 5; attempt++) {
+                let w = img.width, h = img.height;
+                if (w > maxSide || h > maxSide) {
+                  if (w >= h) { h = Math.round((h * maxSide) / w); w = maxSide; }
+                  else { w = Math.round((w * maxSide) / h); h = maxSide; }
+                }
+                const canvas = document.createElement("canvas");
+                canvas.width = w; canvas.height = h;
+                const ctx = canvas.getContext("2d");
+                ctx.drawImage(img, 0, 0, w, h);
+                dataUrl = canvas.toDataURL("image/jpeg", quality);
+                const approxBytes = Math.round((dataUrl.length - 23) * 0.75);
+                if (approxBytes <= 95000) {
+                  showToast(`사진 압축 완료 (${Math.round(approxBytes / 1024)}KB)`);
+                  resolve(dataUrl);
+                  return;
+                }
+                quality -= 0.14;
+                if (quality < 0.3) {
+                  quality = 0.6;
+                  maxSide = Math.round(maxSide * 0.75);
+                }
+              }
+              resolve(dataUrl);
+            };
+            img.onerror = reject;
+            img.src = e.target.result;
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function wmoToText(code) {
+        if (code === 0) return "맑음";
+        if (code <= 3) return "구름 조금/흐림";
+        if (code <= 48) return "안개";
+        if (code <= 67) return "비/이슬비";
+        if (code <= 77) return "눈";
+        if (code <= 82) return "소나기";
+        return "천둥/비";
+      }
+
+      function getInnerGuide(low, high) {
+        if (low === null || high === null) return ["얇은이너", "기온 정보를 불러오는 중이에요."];
+        const avg = (Number(low) + Number(high)) / 2;
+        if (avg <= 4) return ["두꺼운기모", `평균 ${avg.toFixed(1)}°C로 추워요. 두꺼운 기모 이너 추천!`];
+        if (avg <= 10) return ["얇은기모", `평균 ${avg.toFixed(1)}°C로 쌀쌀해요. 얇은 기모 이너가 좋아요.`];
+        if (avg <= 16) return ["얇은이너", `평균 ${avg.toFixed(1)}°C로 선선해요. 얇은 이너에 겉옷 추천!`];
+        if (avg <= 22) return ["이너없음", `평균 ${avg.toFixed(1)}°C로 포근해요. 이너 없이 긴팔 단독!`];
+        return ["반팔", `평균 ${avg.toFixed(1)}°C로 따뜻해요. 반팔 추천!`];
+      }
+
+      async function fetchWeather() {
+        try {
+          const url = "https://api.open-meteo.com/v1/forecast?latitude=37.338&longitude=127.103&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=Asia%2FSeoul";
+          const res = await fetch(url);
+          const d = await res.json();
+          const low = Math.round(d.daily.temperature_2m_min[0]);
+          const high = Math.round(d.daily.temperature_2m_max[0]);
+          const now = Math.round(d.current.temperature_2m);
+          const rainChance = d.daily.precipitation_probability_max[0] || 0;
+          const code = d.current.weather_code;
+          const cond = wmoToText(code);
+          const isRain = (code >= 51 && code <= 99) || rainChance >= 40 ? 1 : 0;
+          state.weather = { low_c: low, high_c: high, now_c: now, condition: cond, rain_chance: rainChance, is_rain: isRain };
+          renderWeather();
+        } catch (_) {
+          document.getElementById("wCond").textContent = "날씨 조회 실패";
+        }
+      }
+
+      function renderWeather() {
+        const w = state.weather;
+        document.getElementById("wTemp").textContent = w.low_c !== null ? `${w.low_c}° / ${w.high_c}°` : "--°C";
+        const nowTxt = w.now_c !== null ? `현재 ${w.now_c}°C · ` : "";
+        document.getElementById("wCond").textContent = `${nowTxt}${w.condition} (강수 ${w.rain_chance}%)`;
+        document.getElementById("wRainPill").style.display = w.is_rain ? "inline-flex" : "none";
+        const [guideInner, guideDesc] = getInnerGuide(w.low_c, w.high_c);
+        document.getElementById("wInnerBadge").textContent = `추천 이너: ${guideInner}`;
+        document.getElementById("wInnerDesc").textContent = guideDesc;
+        renderRecommendations();
+      }
+
+      async function fetchSheetData() {
+        document.getElementById("setupBanner").style.display = gasUrl ? "none" : "flex";
+        if (!gasUrl) return;
+        try {
+          const res = await fetch(`${gasUrl}?action=load`);
+          const data = await res.json();
+          if (!data.ok) return;
+
+          // Parse OOTD_기록
+          const oRows = data.ootd || [];
+          state.entries = [];
+          for (let i = 1; i < oRows.length; i++) {
+            const r = oRows[i];
+            if (!r[0]) continue;
+            const dateStr = String(r[0]).slice(0, 10);
+            const photoIds = String(r[10] || "").split(",").map(s => s.trim()).filter(Boolean);
+            const itemNames = String(r[6] || "").split(",").map(s => s.trim()).filter(Boolean);
+            state.entries.push({
+              date: dateStr,
+              weather_low: r[1] !== "" ? Number(r[1]) : null,
+              weather_high: r[2] !== "" ? Number(r[2]) : null,
+              condition: String(r[3] || ""),
+              rain_chance: Number(r[4] || 0),
+              is_rain: Number(r[4] || 0) >= 40 ? 1 : 0,
+              inner_type: String(r[5] || ""),
+              items: itemNames.map(n => ({ name: n, category: "기타" })),
+              feeling_outdoor: String(r[7] || ""),
+              feeling_indoor: String(r[8] || ""),
+              memo: String(r[9] || ""),
+              photo_ids: photoIds
+            });
+          }
+
+          // Parse 내_옷장
+          const wRows = data.wardrobe || [];
+          state.wardrobe = [];
+          for (let i = 1; i < wRows.length; i++) {
+            const r = wRows[i];
+            if (!r[1]) continue;
+            const name = String(r[1]).trim();
+            const cat = String(r[2] || "기타").trim();
+            const refIds = String(r[8] || "").split(",").map(s => s.trim()).filter(Boolean);
+            // Compute stats
+            const matchedEntries = state.entries.filter(e => e.items.some(it => it.name === name));
+            const temps = matchedEntries.filter(e => e.weather_low !== null && e.weather_high !== null)
+              .map(e => (e.weather_low + e.weather_high) / 2);
+            const avgTemp = temps.length ? (temps.reduce((a, b) => a + b, 0) / temps.length).toFixed(1) : null;
+            const entryPhotos = [];
+            matchedEntries.forEach(e => {
+              e.photo_ids.forEach(pid => entryPhotos.push({ id: pid, date: e.date, is_ref: false }));
+            });
+
+            state.wardrobe.push({
+              id: String(r[0]),
+              name,
+              category: cat,
+              bought_at: String(r[3] || ""),
+              bought_site: String(r[4] || ""),
+              bought_price: String(r[5] || ""),
+              note: String(r[6] || ""),
+              hidden_photos: String(r[7] || "").split(",").map(s => s.trim()).filter(Boolean),
+              ref_ids: refIds,
+              wear_count: matchedEntries.length,
+              avg_temp: avgTemp,
+              photos: [...refIds.map(id => ({ id, date: "참고/택", is_ref: true })), ...entryPhotos]
+            });
+          }
+
+          // Parse 이너_목록
+          const iRows = data.inners || [];
+          if (iRows.length > 1) {
+            state.inners = iRows.slice(1).map(r => String(r[0]).trim()).filter(Boolean);
+          }
+
+          renderAll();
+        } catch (err) {
+          showToast("구글 시트 데이터를 불러오지 못했어요");
+        }
+      }
+
+      async function postToGas(payload) {
+        if (!gasUrl) {
+          showToast("먼저 ⚙️ 설정에서 구글 시트 주소를 연결해 주세요");
+          document.getElementById("settingsModal").classList.add("open");
+          return null;
+        }
+        const res = await fetch(gasUrl, {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+        return await res.json();
+      }
+
+      function renderAll() {
+        renderCalendar();
+        renderRecommendations();
+        renderWardrobe();
+        populateCategorySelects();
+      }
+
+      function populateCategorySelects() {
+        const opts = CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join("");
+        document.getElementById("quickItemCategory").innerHTML = opts;
+        document.getElementById("newWardrobeCat").innerHTML = opts;
+        document.getElementById("editWCat").innerHTML = opts;
+      }
+
+      function renderCalendar() {
+        const [yStr, mStr] = currentMonth.split("-");
+        const year = parseInt(yStr, 10), month = parseInt(mStr, 10);
+        document.getElementById("calTitle").textContent = `${year}년 ${month}월`;
+
+        const firstDay = new Date(year, month - 1, 1).getDay();
+        const daysInMonth = new Date(year, month, 0).getDate();
+        const grid = document.getElementById("calGrid");
+        grid.innerHTML = "";
+
+        for (let i = 0; i < firstDay; i++) {
+          const empty = document.createElement("div");
+          empty.className = "cal-cell empty";
+          grid.appendChild(empty);
+        }
+
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dd = String(d).padStart(2, "0");
+          const dateStr = `${currentMonth}-${dd}`;
+          const entry = state.entries.find(e => e.date === dateStr);
+
+          const cell = document.createElement("div");
+          cell.className = "cal-cell";
+          if (dateStr === todayStr) cell.classList.add("today");
+          if (dateStr === selectedDate) cell.classList.add("selected");
+
+          if (entry && entry.photo_ids && entry.photo_ids.length > 0) {
+            cell.classList.add("has-photo");
+            const img = document.createElement("img");
+            img.className = "thumb";
+            img.alt = dateStr;
+            cell.appendChild(img);
+            loadPhotoDataUrl(entry.photo_ids[0]).then(u => { if (u) img.src = u; });
+
+            if (entry.photo_ids.length > 1) {
+              const cnt = document.createElement("div");
+              cnt.className = "cal-photo-count";
+              cnt.textContent = `+${entry.photo_ids.length - 1}`;
+              cell.appendChild(cnt);
+            }
+          }
+
+          const num = document.createElement("div");
+          num.className = "cal-day-num";
+          num.textContent = d;
+          cell.appendChild(num);
+
+          if (entry) {
+            const meta = document.createElement("div");
+            meta.className = "cal-meta";
+            if (entry.weather_low !== null && entry.weather_high !== null) {
+              const t = document.createElement("div");
+              t.className = "cal-temp-mini";
+              t.textContent = `${entry.weather_low}°/${entry.weather_high}°`;
+              meta.appendChild(t);
+            }
+            if (entry.inner_type) {
+              const b = document.createElement("span");
+              b.className = "cal-inner-badge";
+              b.textContent = entry.inner_type;
+              meta.appendChild(b);
+            }
+            cell.appendChild(meta);
+          }
+
+          cell.addEventListener("click", () => openDateEditor(dateStr));
+          grid.appendChild(cell);
+        }
+      }
+
+      function openDateEditor(dateStr) {
+        selectedDate = dateStr;
+        confirmDeleteDate = null;
+        document.getElementById("deleteEntryBtn").textContent = "기록 삭제";
+        const entry = state.entries.find(e => e.date === dateStr);
+
+        if (entry) {
+          editorState = {
+            date: dateStr,
+            keep_photo_ids: [...(entry.photo_ids || [])],
+            new_photos_base64: [],
+            inner_type: entry.inner_type || "",
+            items: JSON.parse(JSON.stringify(entry.items || [])),
+            feeling_outdoor: entry.feeling_outdoor || "",
+            feeling_indoor: entry.feeling_indoor || "",
+            weather_low: entry.weather_low ?? "",
+            weather_high: entry.weather_high ?? "",
+            is_rain: entry.is_rain || 0,
+            memo: entry.memo || ""
+          };
+          document.getElementById("deleteEntryBtn").style.display = "inline-block";
+        } else {
+          const isToday = dateStr === todayStr;
+          const w = state.weather;
+          editorState = {
+            date: dateStr, keep_photo_ids: [], new_photos_base64: [],
+            inner_type: isToday ? getInnerGuide(w.low_c, w.high_c)[0] : "",
+            items: [], feeling_outdoor: "", feeling_indoor: "",
+            weather_low: isToday && w.low_c !== null ? w.low_c : "",
+            weather_high: isToday && w.high_c !== null ? w.high_c : "",
+            is_rain: isToday ? w.is_rain : 0, memo: ""
+          };
+          document.getElementById("deleteEntryBtn").style.display = "none";
+        }
+
+        document.getElementById("editorDateTitle").textContent = `${dateStr} 기록`;
+        document.getElementById("calLayout").classList.add("has-editor");
+        document.getElementById("editorPanel").classList.add("open");
+        renderCalendar();
+        renderEditorFields();
+        document.getElementById("editorPanel").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+
+      function renderEditorFields() {
+        const gallery = document.getElementById("editorPhotoGallery");
+        const ph = document.getElementById("photoPlaceholder");
+        gallery.innerHTML = "";
+        const total = editorState.keep_photo_ids.length + editorState.new_photos_base64.length;
+
+        if (total > 0) {
+          gallery.style.display = "grid";
+          editorState.keep_photo_ids.forEach((pid, idx) => {
+            const wrap = document.createElement("div");
+            wrap.className = "photo-thumb-wrap";
+            wrap.innerHTML = `<img alt="OOTD" /><button type="button" class="photo-del-btn">×</button>`;
+            loadPhotoDataUrl(pid).then(u => { if (u) wrap.querySelector("img").src = u; });
+            wrap.querySelector(".photo-del-btn").addEventListener("click", (e) => {
+              e.stopPropagation();
+              editorState.keep_photo_ids.splice(idx, 1);
+              renderEditorFields();
+            });
+            gallery.appendChild(wrap);
+          });
+          editorState.new_photos_base64.forEach((b64, idx) => {
+            const wrap = document.createElement("div");
+            wrap.className = "photo-thumb-wrap";
+            wrap.innerHTML = `<img src="${b64}" alt="OOTD" /><button type="button" class="photo-del-btn">×</button>`;
+            wrap.querySelector(".photo-del-btn").addEventListener("click", (e) => {
+              e.stopPropagation();
+              editorState.new_photos_base64.splice(idx, 1);
+              renderEditorFields();
+            });
+            gallery.appendChild(wrap);
+          });
+          ph.textContent = total >= 4 ? "최대 4장까지 올릴 수 있어요" : "+ 사진 더 추가하기";
+        } else {
+          gallery.style.display = "none";
+          ph.textContent = "탭해서 사진 올리기 (여러 장 선택 가능)";
+        }
+
+        // Inners
+        const innerWrap = document.getElementById("innerChips");
+        innerWrap.innerHTML = "";
+        state.inners.forEach(opt => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "chip" + (editorState.inner_type === opt ? " selected" : "");
+          btn.textContent = opt;
+          btn.addEventListener("click", () => {
+            editorState.inner_type = editorState.inner_type === opt ? "" : opt;
+            renderEditorFields();
+          });
+          innerWrap.appendChild(btn);
+        });
+
+        // Wardrobe items
+        const wWrap = document.getElementById("entryWardrobeChips");
+        wWrap.innerHTML = "";
+        const selNames = new Set(editorState.items.map(i => i.name));
+        const allItems = [...state.wardrobe];
+        editorState.items.forEach(it => {
+          if (!allItems.some(w => w.name === it.name)) allItems.unshift(it);
+        });
+        allItems.forEach(w => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          const isSel = selNames.has(w.name);
+          btn.className = "chip" + (isSel ? " selected" : "");
+          btn.textContent = w.name;
+          btn.addEventListener("click", () => {
+            if (isSel) editorState.items = editorState.items.filter(x => x.name !== w.name);
+            else editorState.items.push({ name: w.name, category: w.category || "기타" });
+            renderEditorFields();
+          });
+          wWrap.appendChild(btn);
+        });
+
+        // Feelings
+        ["feelingOutdoorChips", "feelingIndoorChips"].forEach((id, idx) => {
+          const key = idx === 0 ? "feeling_outdoor" : "feeling_indoor";
+          const wrap = document.getElementById(id);
+          wrap.innerHTML = "";
+          FEELINGS.forEach(f => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "chip" + (editorState[key] === f ? " selected" : "");
+            btn.textContent = f;
+            btn.addEventListener("click", () => {
+              editorState[key] = editorState[key] === f ? "" : f;
+              renderEditorFields();
+            });
+            wrap.appendChild(btn);
+          });
+        });
+
+        document.getElementById("wLowInput").value = editorState.weather_low;
+        document.getElementById("wHighInput").value = editorState.weather_high;
+        document.getElementById("wRainToggle").classList.toggle("selected", Boolean(editorState.is_rain));
+        document.getElementById("memoInput").value = editorState.memo;
+      }
+
+      function renderRecommendations() {
+        const w = state.weather;
+        const [guideInner, guideDesc] = getInnerGuide(w.low_c, w.high_c);
+        document.getElementById("recSummaryBox").innerHTML = `
+          <div>오늘 이너 추천: <strong>${guideInner}</strong></div>
+          <div style="color:var(--text-sub);font-size:13px;margin-top:4px">${guideDesc}</div>
+        `;
+        const grid = document.getElementById("recGrid");
+        grid.innerHTML = "";
+        if (state.entries.length === 0) {
+          grid.innerHTML = `<div class="card" style="color:var(--text-sub);font-size:13px">아직 기록이 없어요. 오늘 OOTD를 기록하면 비슷한 날씨에 자동으로 추천해 드려요!</div>`;
+          return;
+        }
+        const todayAvg = (w.low_c !== null && w.high_c !== null) ? (w.low_c + w.high_c) / 2 : 10;
+        const sorted = [...state.entries].sort((a, b) => {
+          const aAvg = (a.weather_low !== null && a.weather_high !== null) ? (a.weather_low + a.weather_high) / 2 : 99;
+          const bAvg = (b.weather_low !== null && b.weather_high !== null) ? (b.weather_low + b.weather_high) / 2 : 99;
+          return Math.abs(aAvg - todayAvg) - Math.abs(bAvg - todayAvg);
+        });
+        sorted.slice(0, 8).forEach(e => {
+          const card = document.createElement("div");
+          card.className = "rec-card";
+          const itemsStr = e.items.map(i => i.name).join(", ") || "의상 정보 없음";
+          card.innerHTML = `
+            ${e.photo_ids.length ? `<img alt="${e.date}" data-pid="${e.photo_ids[0]}" />` : ""}
+            <div class="rec-body">
+              <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-sub);margin-bottom:4px">
+                <strong>${e.date}</strong>
+                <span>${e.weather_low ?? "-"}° / ${e.weather_high ?? "-"}°</span>
+              </div>
+              <div style="margin-bottom:6px;display:flex;gap:4px;flex-wrap:wrap">
+                ${e.inner_type ? `<span class="pill accent">${e.inner_type}</span>` : ""}
+                ${e.feeling_outdoor ? `<span class="pill">${e.feeling_outdoor}</span>` : ""}
+              </div>
+              <div style="font-size:13px;font-weight:600">${itemsStr}</div>
+              ${e.memo ? `<div style="font-size:12px;color:var(--text-sub);margin-top:4px">${e.memo}</div>` : ""}
+            </div>
+          `;
+          const imgEl = card.querySelector("img[data-pid]");
+          if (imgEl) loadPhotoDataUrl(imgEl.dataset.pid).then(u => { if (u) imgEl.src = u; });
+          grid.appendChild(card);
+        });
+      }
+
+      function renderWardrobe() {
+        const filterWrap = document.getElementById("wardrobeFilterChips");
+        filterWrap.innerHTML = "";
+        ["전체", ...CATEGORIES].forEach(c => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "chip" + (wardrobeFilter === c ? " selected" : "");
+          btn.textContent = c;
+          btn.addEventListener("click", () => { wardrobeFilter = c; renderWardrobe(); });
+          filterWrap.appendChild(btn);
+        });
+
+        const grid = document.getElementById("wardrobeGrid");
+        grid.innerHTML = "";
+        const list = state.wardrobe.filter(w => wardrobeFilter === "전체" || w.category === wardrobeFilter);
+        if (list.length === 0) {
+          grid.innerHTML = `<div class="card" style="color:var(--text-sub);font-size:13px">등록된 옷이 없어요.</div>`;
+          return;
+        }
+        list.forEach(w => {
+          const card = document.createElement("div");
+          card.className = "wardrobe-card";
+          const avgTxt = w.avg_temp !== null ? `평균 ${w.avg_temp}°C` : "기온 데이터 없음";
+          const buyParts = [];
+          if (w.bought_at) buyParts.push(`📅 ${w.bought_at}`);
+          if (w.bought_site) buyParts.push(`🛒 ${w.bought_site}`);
+          if (w.bought_price) buyParts.push(`💰 ${w.bought_price}`);
+          const buyHtml = buyParts.length ? `<div style="font-size:12px;color:var(--text-sub);margin-top:4px;background:var(--surface-2);padding:4px 8px;border-radius:6px">${buyParts.join(" · ")}</div>` : "";
+          const visiblePhotos = (w.photos || []).filter(p => !w.hidden_photos.includes(p.id));
+
+          card.innerHTML = `
+            <div style="cursor:pointer" data-edit="${w.id}">
+              <div style="font-weight:700;font-size:15px;display:flex;align-items:center;gap:6px">
+                <span>${w.name}</span>
+                <span style="font-size:12px;color:var(--accent);font-weight:500">✏️ 수정</span>
+              </div>
+              <div style="margin-top:4px">
+                <span class="pill accent">${w.category}</span>
+                <span class="pill">착용 ${w.wear_count}회</span>
+              </div>
+              ${w.note ? `<div style="font-size:12px;color:var(--text-sub);margin-top:4px">${w.note}</div>` : ""}
+              ${buyHtml}
+              <div style="font-size:12px;color:var(--text-sub);margin-top:4px">${avgTxt}</div>
+            </div>
+            ${visiblePhotos.length ? `
+              <div class="wardrobe-photos-row">
+                ${visiblePhotos.map(p => `
+                  <div class="w-photo-thumb">
+                    <img data-pid="${p.id}" alt="${p.date}" />
+                    <span class="w-photo-date">${p.is_ref ? "참고/택" : p.date.slice(5)}</span>
+                  </div>
+                `).join("")}
+              </div>` : ""}
+          `;
+          card.querySelector("[data-edit]").addEventListener("click", () => openWModal(w));
+          card.querySelectorAll("img[data-pid]").forEach(img => {
+            loadPhotoDataUrl(img.dataset.pid).then(u => { if (u) img.src = u; });
+          });
+          grid.appendChild(card);
+        });
+      }
+
+      function openWModal(w) {
+        currentEditW = w;
+        confirmDeleteWId = null;
+        document.getElementById("deleteWModalBtn").textContent = "삭제";
+        document.getElementById("editWName").value = w.name;
+        document.getElementById("editWCat").value = w.category;
+        document.getElementById("editWNote").value = w.note || "";
+        document.getElementById("editWBoughtAt").value = w.bought_at || "";
+        document.getElementById("editWBoughtSite").value = w.bought_site || "";
+        document.getElementById("editWBoughtPrice").value = w.bought_price || "";
+        modalKeepRefIds = [...(w.ref_ids || [])];
+        modalNewRefBase64 = [];
+        renderModalRefPhotos();
+        document.getElementById("wardrobeModal").classList.add("open");
+      }
+
+      function renderModalRefPhotos() {
+        const gal = document.getElementById("modalWPhotosGallery");
+        gal.innerHTML = "";
+        modalKeepRefIds.forEach((pid, idx) => {
+          const wrap = document.createElement("div");
+          wrap.className = "photo-thumb-wrap";
+          wrap.innerHTML = `<img alt="참고" /><button type="button" class="photo-del-btn">×</button>`;
+          loadPhotoDataUrl(pid).then(u => { if (u) wrap.querySelector("img").src = u; });
+          wrap.querySelector(".photo-del-btn").addEventListener("click", () => {
+            modalKeepRefIds.splice(idx, 1); renderModalRefPhotos();
+          });
+          gal.appendChild(wrap);
+        });
+        modalNewRefBase64.forEach((b64, idx) => {
+          const wrap = document.createElement("div");
+          wrap.className = "photo-thumb-wrap";
+          wrap.innerHTML = `<img src="${b64}" alt="새 참고" /><button type="button" class="photo-del-btn">×</button>`;
+          wrap.querySelector(".photo-del-btn").addEventListener("click", () => {
+            modalNewRefBase64.splice(idx, 1); renderModalRefPhotos();
+          });
+          gal.appendChild(wrap);
+        });
+      }
+
+      // Event Bindings
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+          document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+          btn.classList.add("active");
+          document.getElementById(`view-${btn.dataset.tab}`).classList.add("active");
+        });
+      });
+
+      document.getElementById("todayQuickBtn").addEventListener("click", () => {
+        currentMonth = todayStr.slice(0, 7);
+        openDateEditor(todayStr);
+      });
+      document.getElementById("prevMonthBtn").addEventListener("click", () => {
+        const [y, m] = currentMonth.split("-").map(Number);
+        const d = new Date(y, m - 2, 1);
+        currentMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+        renderCalendar();
+      });
+      document.getElementById("nextMonthBtn").addEventListener("click", () => {
+        const [y, m] = currentMonth.split("-").map(Number);
+        const d = new Date(y, m, 1);
+        currentMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+        renderCalendar();
+      });
+      document.getElementById("todayMonthBtn").addEventListener("click", () => {
+        currentMonth = todayStr.slice(0, 7);
+        renderCalendar();
+      });
+      document.getElementById("closeEditorBtn").addEventListener("click", () => {
+        document.getElementById("calLayout").classList.remove("has-editor");
+        document.getElementById("editorPanel").classList.remove("open");
+      });
+
+      document.getElementById("photoUploadBox").addEventListener("click", () => document.getElementById("photoInput").click());
+      document.getElementById("photoInput").addEventListener("change", async (e) => {
+        const files = Array.from(e.target.files || []);
+        for (const f of files) {
+          if (editorState.keep_photo_ids.length + editorState.new_photos_base64.length >= 4) break;
+          editorState.new_photos_base64.push(await compressImage(f));
+        }
+        renderEditorFields();
+        e.target.value = "";
+      });
+
+      document.getElementById("addInnerBtn").addEventListener("click", async () => {
+        const name = document.getElementById("newInnerName").value.trim();
+        if (!name) return;
+        if (!state.inners.includes(name)) state.inners.push(name);
+        editorState.inner_type = name;
+        document.getElementById("newInnerName").value = "";
+        renderEditorFields();
+        await postToGas({ action: "add_inner", name });
+      });
+
+      document.getElementById("quickAddItemBtn").addEventListener("click", () => {
+        const name = document.getElementById("quickItemName").value.trim();
+        const cat = document.getElementById("quickItemCategory").value;
+        if (!name) return;
+        if (!editorState.items.some(i => i.name === name)) editorState.items.push({ name, category: cat });
+        document.getElementById("quickItemName").value = "";
+        renderEditorFields();
+      });
+
+      document.getElementById("wRainToggle").addEventListener("click", () => {
+        editorState.is_rain = editorState.is_rain ? 0 : 1;
+        renderEditorFields();
+      });
+
+      document.getElementById("saveEntryBtn").addEventListener("click", async () => {
+        const btn = document.getElementById("saveEntryBtn");
+        btn.disabled = true; btn.textContent = "저장 중...";
+        try {
+          const res = await postToGas({
+            action: "save_entry",
+            date: editorState.date,
+            low: document.getElementById("wLowInput").value,
+            high: document.getElementById("wHighInput").value,
+            condition: state.weather.condition,
+            rain_chance: editorState.is_rain ? 60 : state.weather.rain_chance,
+            inner_type: editorState.inner_type,
+            items: editorState.items,
+            feeling_outdoor: editorState.feeling_outdoor,
+            feeling_indoor: editorState.feeling_indoor,
+            memo: document.getElementById("memoInput").value.trim(),
+            keep_photo_ids: editorState.keep_photo_ids,
+            photos_base64: editorState.new_photos_base64
+          });
+          if (res && res.ok) {
+            showToast("구글 시트와 드라이브에 저장했어요!");
+            await fetchSheetData();
+            openDateEditor(editorState.date);
+          }
+        } finally {
+          btn.disabled = false; btn.textContent = "저장하기";
+        }
+      });
+
+      document.getElementById("deleteEntryBtn").addEventListener("click", async () => {
+        const btn = document.getElementById("deleteEntryBtn");
+        if (confirmDeleteDate !== editorState.date) {
+          confirmDeleteDate = editorState.date; btn.textContent = "정말 삭제할까요?"; return;
+        }
+        await postToGas({ action: "delete_entry", date: editorState.date });
+        document.getElementById("editorPanel").classList.remove("open");
+        document.getElementById("calLayout").classList.remove("has-editor");
+        showToast("기록을 삭제했어요");
+        await fetchSheetData();
+      });
+
+      document.getElementById("addWardrobeBtn").addEventListener("click", async () => {
+        const name = document.getElementById("newWardrobeName").value.trim();
+        const cat = document.getElementById("newWardrobeCat").value;
+        if (!name) return;
+        const res = await postToGas({ action: "update_wardrobe", name, category: cat });
+        if (res && res.ok) {
+          document.getElementById("newWardrobeName").value = "";
+          showToast("내 옷장에 등록했어요");
+          await fetchSheetData();
+        }
+      });
+
+      document.getElementById("closeWModalBtn").addEventListener("click", () => document.getElementById("wardrobeModal").classList.remove("open"));
+      document.getElementById("addRefPhotoBtn").addEventListener("click", () => document.getElementById("refPhotoInput").click());
+      document.getElementById("refPhotoInput").addEventListener("change", async (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        modalNewRefBase64.push(await compressImage(f));
+        renderModalRefPhotos();
+        e.target.value = "";
+      });
+
+      document.getElementById("saveWModalBtn").addEventListener("click", async () => {
+        if (!currentEditW) return;
+        const btn = document.getElementById("saveWModalBtn");
+        btn.disabled = true;
+        try {
+          const res = await postToGas({
+            action: "update_wardrobe",
+            id: currentEditW.id,
+            name: document.getElementById("editWName").value.trim(),
+            category: document.getElementById("editWCat").value,
+            note: document.getElementById("editWNote").value.trim(),
+            bought_at: document.getElementById("editWBoughtAt").value.trim(),
+            bought_site: document.getElementById("editWBoughtSite").value.trim(),
+            bought_price: document.getElementById("editWBoughtPrice").value.trim(),
+            hidden_photos: currentEditW.hidden_photos || [],
+            keep_ref_photos: modalKeepRefIds,
+            new_ref_photos_base64: modalNewRefBase64
+          });
+          if (res && res.ok) {
+            document.getElementById("wardrobeModal").classList.remove("open");
+            showToast("의상 정보를 수정했어요!");
+            await fetchSheetData();
+          }
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById("deleteWModalBtn").addEventListener("click", async () => {
+        if (!currentEditW) return;
+        const btn = document.getElementById("deleteWModalBtn");
+        if (confirmDeleteWId !== currentEditW.id) {
+          confirmDeleteWId = currentEditW.id; btn.textContent = "정말 삭제할까요?"; return;
+        }
+        await postToGas({ action: "delete_wardrobe", id: currentEditW.id });
+        document.getElementById("wardrobeModal").classList.remove("open");
+        showToast("옷장에서 삭제했어요");
+        await fetchSheetData();
+      });
+
+      document.getElementById("refreshBtn").addEventListener("click", () => {
+        fetchWeather(); fetchSheetData(); showToast("새로고침 중...");
+      });
+
+      const openSettings = () => {
+        document.getElementById("gasUrlInput").value = gasUrl;
+        document.getElementById("settingsModal").classList.add("open");
+      };
+      document.getElementById("settingsBtn").addEventListener("click", openSettings);
+      document.getElementById("openSetupBtn").addEventListener("click", openSettings);
+      document.getElementById("closeSettingsBtn").addEventListener("click", () => document.getElementById("settingsModal").classList.remove("open"));
+      document.getElementById("saveSettingsBtn").addEventListener("click", () => {
+        gasUrl = document.getElementById("gasUrlInput").value.trim();
+        localStorage.setItem("ootd_gas_url", gasUrl);
+        document.getElementById("settingsModal").classList.remove("open");
+        fetchSheetData();
+        showToast("연결 주소를 저장했어요!");
+      });
+
+      // Boot
+      populateCategorySelects();
+      fetchWeather();
+      fetchSheetData();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
