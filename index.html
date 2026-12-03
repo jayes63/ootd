@@ -1030,7 +1030,7 @@
         const wp = state.weeklyPlan;
         if (!wp || !Array.isArray(wp.days) || wp.days.length === 0) {
           weeklyLabel.textContent = "";
-          weeklyList.innerHTML = `<div style="font-size:13px;color:var(--text-sub)">매주 일요일 아침 07:30에 다음 주 일주일 코디가 올라와요! (겨울 옷을 채워주시면 맞춤 조합으로 짜드릴게요)</div>`;
+          weeklyList.innerHTML = `<div style="font-size:13px;color:var(--text-sub)">매주 일요일 밤 9시에 다음 주 일주일 코디가 올라와요! (겨울 옷을 채워주시면 맞춤 조합으로 짜드릴게요)</div>`;
         } else {
           weeklyLabel.textContent = wp.week_label || "";
           weeklyList.innerHTML = "";
