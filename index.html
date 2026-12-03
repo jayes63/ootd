@@ -219,6 +219,30 @@
     .rec-card img { width: 100%; height: 200px; object-fit: cover; background: var(--surface-2); display: block; }
     .rec-body { padding: 12px; }
 
+    .weekly-list { display: flex; flex-direction: column; gap: 8px; }
+    .weekly-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-2); transition: opacity 0.2s ease;
+    }
+    .weekly-row.worn {
+      opacity: 0.48;
+      background: var(--surface);
+    }
+    .weekly-row.worn .weekly-items,
+    .weekly-row.worn .weekly-day-title {
+      text-decoration: line-through;
+      color: var(--text-sub);
+    }
+    .weekly-check-btn {
+      flex-shrink: 0; border: 1px solid var(--border); background: var(--surface);
+      color: var(--text); border-radius: 999px; padding: 5px 10px;
+      font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .weekly-row.worn .weekly-check-btn {
+      background: var(--text-sub); color: #fff; border-color: var(--text-sub);
+    }
+
     .wardrobe-grid {
       display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
       gap: 10px; margin-top: 12px;
@@ -382,6 +406,13 @@
 
     <!-- View 2: Recommendations -->
     <section class="view" id="view-recommend">
+      <div class="card" style="margin-bottom:14px" id="weeklyPlanCard">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <div style="font-size:15px;font-weight:700">📅 이번 주 코디 추천</div>
+          <span id="weeklyPlanLabel" style="font-size:12px;color:var(--text-sub)"></span>
+        </div>
+        <div id="weeklyPlanList" class="weekly-list"></div>
+      </div>
       <div class="card" style="margin-bottom:14px">
         <div style="font-size:15px;font-weight:700;margin-bottom:6px">오늘 날씨 맞춤 제안</div>
         <div id="recSummaryBox" style="font-size:14px"></div>
@@ -508,7 +539,8 @@
         weather: { low_c: null, high_c: null, now_c: null, condition: "", rain_chance: 0, is_rain: 0 },
         entries: [],
         wardrobe: [],
-        inners: [...DEFAULT_INNERS]
+        inners: [...DEFAULT_INNERS],
+        weeklyPlan: null
       };
 
       let editorState = {
@@ -983,7 +1015,78 @@
         document.getElementById("memoInput").value = editorState.memo;
       }
 
+      async function fetchWeeklyPlan() {
+        try {
+          const res = await fetch(`./weekly.json?t=${Date.now()}`);
+          if (!res.ok) return;
+          state.weeklyPlan = await res.json();
+          renderRecommendations();
+        } catch (_) {}
+      }
+
       function renderRecommendations() {
+        const weeklyList = document.getElementById("weeklyPlanList");
+        const weeklyLabel = document.getElementById("weeklyPlanLabel");
+        const wp = state.weeklyPlan;
+        if (!wp || !Array.isArray(wp.days) || wp.days.length === 0) {
+          weeklyLabel.textContent = "";
+          weeklyList.innerHTML = `<div style="font-size:13px;color:var(--text-sub)">매주 일요일 아침 07:30에 다음 주 일주일 코디가 올라와요! (겨울 옷을 채워주시면 맞춤 조합으로 짜드릴게요)</div>`;
+        } else {
+          weeklyLabel.textContent = wp.week_label || "";
+          weeklyList.innerHTML = "";
+          let manualWorn = {};
+          try { manualWorn = JSON.parse(localStorage.getItem("ootd_weekly_worn") || "{}"); } catch (_) {}
+
+          const minDate = wp.days[0].date;
+          const maxDate = wp.days[wp.days.length - 1].date;
+          const weekEntries = state.entries.filter(e => e.date >= minDate && e.date <= maxDate);
+          const wornTopSet = new Set();
+          const catMap = {};
+          state.wardrobe.forEach(w => { catMap[w.name] = w.category; });
+          weekEntries.forEach(e => {
+            e.items.forEach(i => {
+              const cat = catMap[i.name] || i.category;
+              if (cat === "상의" || cat === "원피스") wornTopSet.add(i.name);
+            });
+          });
+
+          wp.days.forEach(day => {
+            const hasEntry = state.entries.some(e => e.date === day.date);
+            const hasTopWorn = (day.items || []).some(name => wornTopSet.has(name));
+            let isWorn = false;
+            let wornReason = "";
+            if (manualWorn[day.date] === true) { isWorn = true; wornReason = "착용 체크"; }
+            else if (manualWorn[day.date] === false) { isWorn = false; }
+            else if (hasEntry) { isWorn = true; wornReason = "기록 완료"; }
+            else if (hasTopWorn) { isWorn = true; wornReason = "이번 주 착용함"; }
+
+            const row = document.createElement("div");
+            row.className = "weekly-row" + (isWorn ? " worn" : "");
+            const itemsText = (day.items || []).join(" · ");
+            row.innerHTML = `
+              <div style="min-width:0;flex:1">
+                <div class="weekly-day-title" style="font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                  <span>${day.date.slice(5)} (${day.weekday})</span>
+                  <span style="font-weight:500;font-size:12px;color:var(--text-sub)">${day.weather || ""}</span>
+                  ${day.inner ? `<span class="pill accent">${day.inner}</span>` : ""}
+                  ${wornReason ? `<span class="pill">${wornReason}</span>` : ""}
+                </div>
+                <div class="weekly-items" style="font-size:13px;font-weight:600;margin-top:4px">${itemsText}</div>
+                ${day.note ? `<div style="font-size:11px;color:var(--text-sub);margin-top:2px">${day.note}</div>` : ""}
+              </div>
+              <button type="button" class="weekly-check-btn">${isWorn ? "✓ 입음" : "입음"}</button>
+            `;
+            row.querySelector(".weekly-check-btn").addEventListener("click", () => {
+              let mw = {};
+              try { mw = JSON.parse(localStorage.getItem("ootd_weekly_worn") || "{}"); } catch (_) {}
+              mw[day.date] = !isWorn;
+              localStorage.setItem("ootd_weekly_worn", JSON.stringify(mw));
+              renderRecommendations();
+            });
+            weeklyList.appendChild(row);
+          });
+        }
+
         const w = state.weather;
         const [guideInner, guideDesc] = getInnerGuide(w.low_c, w.high_c);
         document.getElementById("recSummaryBox").innerHTML = `
@@ -1326,7 +1429,7 @@
       });
 
       document.getElementById("refreshBtn").addEventListener("click", () => {
-        fetchWeather(); fetchSheetData(); showToast("새로고침 중...");
+        fetchWeather(); fetchSheetData(); fetchWeeklyPlan(); showToast("새로고침 중...");
       });
 
       const openSettings = () => {
@@ -1348,6 +1451,7 @@
       populateCategorySelects();
       fetchWeather();
       fetchSheetData();
+      fetchWeeklyPlan();
       renderAll();
     })();
   </script>
