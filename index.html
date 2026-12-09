@@ -1052,7 +1052,10 @@
 
           wp.days.forEach(day => {
             const hasEntry = state.entries.some(e => e.date === day.date);
-            const hasTopWorn = (day.items || []).some(name => wornTopSet.has(name));
+            const dayItemNames = (day.items || [])
+              .map(i => (typeof i === "string" ? i : (i && i.name ? i.name : "")))
+              .filter(Boolean);
+            const hasTopWorn = dayItemNames.some(name => wornTopSet.has(name));
             let isWorn = false;
             let wornReason = "";
             if (manualWorn[day.date] === true) { isWorn = true; wornReason = "착용 체크"; }
@@ -1062,7 +1065,7 @@
 
             const row = document.createElement("div");
             row.className = "weekly-row" + (isWorn ? " worn" : "");
-            const itemsText = (day.items || []).join(" · ");
+            const itemsText = dayItemNames.join(" · ");
             row.innerHTML = `
               <div style="min-width:0;flex:1">
                 <div class="weekly-day-title" style="font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
