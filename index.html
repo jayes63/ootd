@@ -518,7 +518,7 @@
     (function () {
       const CATEGORIES = ["아우터", "상의", "하의", "원피스", "신발", "기타"];
       const FEELINGS = ["아주 추웠음", "조금 추웠음", "딱 좋음", "조금 더웠음", "아주 더웠음"];
-      const DEFAULT_INNERS = ["이너없음", "런닝/나시", "반팔", "얇은이너", "얇은기모", "두꺼운기모"];
+      const DEFAULT_INNERS = ["이너없음", "런닝/나시", "반팔", "얇은 긴팔/히트텍", "얇은기모", "두꺼운기모"];
 
       // Check query param ?gas= for easy one-tap setup
       const params = new URLSearchParams(window.location.search);
@@ -657,11 +657,11 @@
       }
 
       function getInnerGuide(low, high) {
-        if (low === null || high === null) return ["얇은이너", "기온 정보를 불러오는 중이에요."];
+        if (low === null || high === null) return ["얇은 긴팔/히트텍", "기온 정보를 불러오는 중이에요."];
         const avg = (Number(low) + Number(high)) / 2;
         if (avg <= 4) return ["두꺼운기모", `평균 ${avg.toFixed(1)}°C로 추워요. 두꺼운 기모 이너 추천!`];
         if (avg <= 10) return ["얇은기모", `평균 ${avg.toFixed(1)}°C로 쌀쌀해요. 얇은 기모 이너가 좋아요.`];
-        if (avg <= 16) return ["얇은이너", `평균 ${avg.toFixed(1)}°C로 선선해요. 얇은 이너에 겉옷 추천!`];
+        if (avg <= 16) return ["얇은 긴팔/히트텍", `평균 ${avg.toFixed(1)}°C로 선선해요. 얇은 긴팔·히트텍 이너에 겉옷 추천!`];
         if (avg <= 22) return ["이너없음", `평균 ${avg.toFixed(1)}°C로 포근해요. 이너 없이 긴팔 단독!`];
         return ["반팔", `평균 ${avg.toFixed(1)}°C로 따뜻해요. 반팔 추천!`];
       }

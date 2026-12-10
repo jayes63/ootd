@@ -6,7 +6,7 @@
       "date": "2026-12-07",
       "weekday": "월",
       "weather": "9°C / 12°C · 비 (종일 비/이슬비, 우산 필수)",
-      "inner": "반팔 또는 얇은 이너",
+      "inner": "반팔 또는 얇은 긴팔/히트텍",
       "items": [
         { "category": "아우터", "name": "H&M 베이지 퀼팅 경량패딩" },
         { "category": "상의", "name": "그레이 카라 맨투맨" },
@@ -18,7 +18,7 @@
       "date": "2026-12-08",
       "weekday": "화",
       "weather": "7°C / 9°C · 비/이슬비",
-      "inner": "얇은 이너",
+      "inner": "얇은 긴팔/히트텍",
       "items": [
         { "category": "아우터", "name": "H&M 베이지 퀼팅 경량패딩" },
         { "category": "상의", "name": "구름 토끼 네이비 맨투맨" },
@@ -43,7 +43,7 @@
       "date": "2026-12-10",
       "weekday": "목",
       "weather": "4°C / 7°C · 이슬비",
-      "inner": "얇은 히트텍",
+      "inner": "얇은 긴팔/히트텍",
       "items": [
         { "category": "아우터", "name": "공구우먼 솜패딩 자켓" },
         { "category": "상의", "name": "그레이 카라 맨투맨" },
@@ -55,7 +55,7 @@
       "date": "2026-12-11",
       "weekday": "금",
       "weather": "3°C / 9°C · 구름 조금",
-      "inner": "얇은 히트텍",
+      "inner": "얇은 긴팔/히트텍",
       "items": [
         { "category": "아우터", "name": "공구우먼 솜패딩 자켓" },
         { "category": "상의", "name": "니트 (보유 니트류)" },
